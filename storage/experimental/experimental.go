@@ -76,10 +76,7 @@ func WithMeterProvider(mp *metric.MeterProvider) option.ClientOption {
 // On HTTP XML reads, this option also enables per-2-MiB-block mid-stream stall
 // timeouts based on active read time, with an abort floor of 3x
 // [ReadStallTimeoutConfig.Min] and a 20m default cap (falling back to 1h when
-// Min is at least 20m/3). Set the
-// GOOGLE_CLOUD_GO_STORAGE_DISABLE_HTTP_MIDSTREAM_READ_STALL environment
-// variable to disable HTTP XML mid-stream stall detection when constructing the
-// client. gRPC stays initial-response-only.
+// Min is at least 20m/3). gRPC stays initial-response-only.
 //
 // Currently, this is supported for downloads
 // ([cloud.google.com/go/storage.ObjectHandle.NewReader] and
@@ -96,9 +93,8 @@ type ReadStallTimeoutConfig struct {
 	// taking shorter than this value to return response headers will never time out.
 	// On HTTP XML reads, mid-stream stall detection also uses Min with a 3x Min
 	// per-2-MiB-block abort floor (20m default cap, falling back to 1h when Min is
-	// at least 20m/3) unless
-	// GOOGLE_CLOUD_GO_STORAGE_DISABLE_HTTP_MIDSTREAM_READ_STALL is enabled. gRPC
-	// stays initial-response-only, and HTTP JSON is unsupported.
+	// at least 20m/3). gRPC stays initial-response-only, and HTTP JSON is
+	// unsupported.
 	// In general, you should choose a Min value that is greater than the typical value
 	// for the target percentile.
 	Min time.Duration

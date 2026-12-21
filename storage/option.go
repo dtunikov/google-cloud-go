@@ -30,12 +30,13 @@ import (
 const (
 	dynamicReadReqIncreaseRateEnv   = "DYNAMIC_READ_REQ_INCREASE_RATE"
 	dynamicReadReqInitialTimeoutEnv = "DYNAMIC_READ_REQ_INITIAL_TIMEOUT"
-	// storageDisableHTTPMidStreamReadStallVar is read once in NewClient and
-	// parsed with strconv.ParseBool (defaulting to false when empty or
-	// unparseable). When true, it disables mid-stream HTTP XML read stall
-	// detection along with shared readerRetryState and known-length EOF
-	// handling. It does not affect initial-response stall timeouts or gRPC
-	// reads.
+	// storageDisableHTTPMidStreamReadStallVar is a temporary, undocumented
+	// internal rollback switch read once in NewClient and parsed with
+	// strconv.ParseBool (defaulting to false when empty or unparseable). When
+	// true, it disables mid-stream HTTP XML read stall detection along with
+	// shared readerRetryState and known-length EOF handling. It does not affect
+	// initial-response stall timeouts or gRPC reads, and is intended to be
+	// removed after rollout soak.
 	storageDisableHTTPMidStreamReadStallVar = "GOOGLE_CLOUD_GO_STORAGE_DISABLE_HTTP_MIDSTREAM_READ_STALL"
 	defaultDynamicReadReqIncreaseRate       = 15.0
 	defaultDynamicReqdReqMaxTimeout         = 1 * time.Hour
@@ -284,8 +285,9 @@ func (w *withTestMetricReaderConfig) ApplyStorageOpt(c *storageConfig) {
 //
 // On HTTP XML reads, it also enables per-2-MiB-block mid-stream stall timeouts
 // (3x Min abort floor, 20m default cap with 1h fallback when Min is at least
-// 20m/3) unless GOOGLE_CLOUD_GO_STORAGE_DISABLE_HTTP_MIDSTREAM_READ_STALL is
-// enabled. gRPC stays initial-response-only, and HTTP JSON is unsupported.
+// 20m/3), gated off only by the temporary internal
+// storageDisableHTTPMidStreamReadStallVar switch. gRPC stays
+// initial-response-only, and HTTP JSON is unsupported.
 func withReadStallTimeout(rstc *experimental.ReadStallTimeoutConfig) option.ClientOption {
 	if rstc.Min == time.Duration(0) {
 		rstc.Min = defaultDynamicReadReqMinTimeout
