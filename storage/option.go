@@ -279,15 +279,7 @@ func (w *withTestMetricReaderConfig) ApplyStorageOpt(c *storageConfig) {
 	c.manualReader = w.metricReader
 }
 
-// withReadStallTimeout is an option that may be passed to [NewClient] or [NewGRPCClient].
-// It enables the client to retry stalled initial read requests using a dynamic
-// per-bucket timeout based on past observed latencies.
-//
-// On HTTP XML reads, it also enables per-2-MiB-block mid-stream stall timeouts
-// (3x Min abort floor, 20m default cap with 1h fallback when Min is at least
-// 20m/3), gated off only by the temporary internal
-// storageDisableHTTPMidStreamReadStallVar switch. gRPC stays
-// initial-response-only, and HTTP JSON is unsupported.
+// withReadStallTimeout implements [experimental.WithReadStallTimeout].
 func withReadStallTimeout(rstc *experimental.ReadStallTimeoutConfig) option.ClientOption {
 	if rstc.Min == time.Duration(0) {
 		rstc.Min = defaultDynamicReadReqMinTimeout

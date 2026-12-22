@@ -73,10 +73,9 @@ func WithMeterProvider(mp *metric.MeterProvider) option.ClientOption {
 // adjust the timeout higher to the target percentile when latency for requests to that
 // bucket is high.
 //
-// On HTTP XML reads, this option also enables per-2-MiB-block mid-stream stall
-// timeouts based on active read time, with an abort floor of 3x
-// [ReadStallTimeoutConfig.Min] and a 20m default cap (falling back to 1h when
-// Min is at least 20m/3). gRPC stays initial-response-only.
+// On HTTP XML reads, this also aborts and retries downloads that stall
+// mid-stream, using a timeout derived from [ReadStallTimeoutConfig.Min]. gRPC
+// reads only time out on the initial response.
 //
 // Currently, this is supported for downloads
 // ([cloud.google.com/go/storage.ObjectHandle.NewReader] and
@@ -91,12 +90,10 @@ func WithReadStallTimeout(rstc *ReadStallTimeoutConfig) option.ClientOption {
 type ReadStallTimeoutConfig struct {
 	// Min is the minimum duration of the timeout. The default value is 500ms. Requests
 	// taking shorter than this value to return response headers will never time out.
-	// On HTTP XML reads, mid-stream stall detection also uses Min with a 3x Min
-	// per-2-MiB-block abort floor (20m default cap, falling back to 1h when Min is
-	// at least 20m/3). gRPC stays initial-response-only, and HTTP JSON is
-	// unsupported.
 	// In general, you should choose a Min value that is greater than the typical value
 	// for the target percentile.
+	// On HTTP XML reads, mid-stream stall timeouts are also derived from Min. gRPC
+	// reads only time out on the initial response.
 	Min time.Duration
 
 	// TargetPercentile is the percentile to target for the dynamic timeout. The default

@@ -1146,6 +1146,11 @@ func (c *httpStorageClient) newRangeReaderXML(ctx, reopenCtx context.Context, pa
 	})
 }
 
+// wrapReadResponseBody takes ownership of cancel (which must be non-nil) and
+// wraps 2xx non-HEAD bodies in *stallReader using the caller-owned ctx (not
+// the per-attempt context) when mid-stream stall detection is enabled. Non-2xx,
+// HEAD, and disabled-stall bodies are wrapped in cancelOnCloseReadCloser; nil
+// or http.NoBody responses cancel immediately.
 func (c *httpStorageClient) wrapReadResponseBody(ctx context.Context, res *http.Response, cancel context.CancelCauseFunc, bucket string, length int64) {
 	if res == nil || res.Body == nil || res.Body == http.NoBody {
 		cancel(nil)
@@ -1673,6 +1678,8 @@ func (r *httpReader) Read(p []byte) (int, error) {
 		if err == io.EOF {
 			return r.finishEOF(n)
 		}
+		// All expected bytes already arrived; close and return EOF instead of
+		// reopening past the end of the object/range (which would return 416).
 		if r.hasWantBytes && r.seen >= r.wantBytes {
 			r.body.Close()
 			r.body = emptyBody
@@ -1867,11 +1874,9 @@ func parseReadResponse(res *http.Response, params *newRangeReaderParams, reopen 
 			err = fmt.Errorf("storage: invalid Content-Range %q: %w", cr, err)
 			return nil, err
 		}
-		if dashIndex+1 < slashIndex {
-			if endOffset, endErr := strconv.ParseInt(cr[dashIndex+1:slashIndex], 10, 64); endErr == nil && endOffset >= startOffset {
-				if span := endOffset - startOffset; span < math.MaxInt64 {
-					rangeLen = span + 1
-				}
+		if endOffset, endErr := strconv.ParseInt(cr[dashIndex+1:slashIndex], 10, 64); endErr == nil && endOffset >= startOffset {
+			if span := endOffset - startOffset; span < math.MaxInt64 {
+				rangeLen = span + 1
 			}
 		}
 	} else {
@@ -1948,13 +1953,14 @@ func parseReadResponse(res *http.Response, params *newRangeReaderParams, reopen 
 	if wantBytes < 0 && rangeLen >= 0 {
 		wantBytes = rangeLen
 	}
-	// Custom http.RoundTripper mocks may leave ContentLength at 0 without a
-	// Content-Length header, so only treat 0 as known-empty when confirmed.
-	knownZero := res.Header.Get("Content-Length") != ""
-	// Only enable known-length EOF draining when mid-stream stall detection
-	// wrapped the response body in *stallReader.
-	_, isStall := res.Body.(*stallReader)
-	hasWantBytes := isStall && !attrs.Decompressed && (wantBytes > 0 || (wantBytes == 0 && knownZero))
+	// Enable known-length EOF draining only when mid-stream stall detection
+	// wrapped the response body in *stallReader. Custom http.RoundTripper mocks
+	// may leave ContentLength at 0 without a "0" Content-Length header, so only
+	// treat 0 as known-empty when the header explicitly confirms "0".
+	var hasWantBytes bool
+	if _, isStall := body.(*stallReader); isStall && !attrs.Decompressed {
+		hasWantBytes = wantBytes > 0 || (wantBytes == 0 && strings.TrimSpace(res.Header.Get("Content-Length")) == "0")
+	}
 	return &Reader{
 		Attrs:          attrs,
 		objectMetadata: &metadata,
