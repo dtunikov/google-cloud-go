@@ -1,6 +1,18 @@
 # Changes
 
 
+## [1.73.0](https://github.com/googleapis/google-cloud-go/compare/storage/v1.72.0...storage/v1.73.0) (2026-12-22)
+
+
+### Features
+
+* **storage:** Warn once on metrics export failures and dual-export GCM with custom exporter/provider ([#21185](https://github.com/googleapis/google-cloud-go/issues/21185)) ([9546d24](https://github.com/googleapis/google-cloud-go/commit/9546d24bfd1228e53af2eb6ca6ca930f1f0cd0b0))
+
+
+### Bug Fixes
+
+* **storage:** Strip target query in metrics host and proxy checks ([#21208](https://github.com/googleapis/google-cloud-go/issues/21208)) ([28b0ad0](https://github.com/googleapis/google-cloud-go/commit/28b0ad09b2a72d789a96f57eca2f75c4f0c2440c))
+
 ## [1.72.0](https://github.com/googleapis/google-cloud-go/compare/storage/v1.71.1...storage/v1.72.0) (2026-12-17)
 
 
